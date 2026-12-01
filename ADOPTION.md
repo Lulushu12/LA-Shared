@@ -1,11 +1,13 @@
 # Adopting @shared in an app
 
-Checklist every app follows. `<name>` is the folder under `apps/`. Do all
-steps in order; do not skip a step because "the app doesn't need it".
+Checklist every app follows. `<name>` is the app (its folder under `apps/`
+in the life-architecture repo). Do all steps in order; do not skip a step
+because "the app doesn't need it".
 
-1. **Vite config** exactly as in README.md "Wiring an app" (alias `@shared`,
-   `resolve.dedupe`, `server.fs.allow`, `sharedSw({ name })`). Keep the
-   existing `base` logic.
+1. **Dependency and Vite config** exactly as in README.md "Installing it in
+   an app" and "Wiring an app" (`@lulushu12/la-shared` from a tag, alias
+   `@shared`, `resolve.dedupe`, `optimizeDeps.exclude`, `sharedSw({ name })`).
+   Keep the existing `base` logic.
 2. **Service worker**: delete `public/sw.js`. In `App.jsx` (inside a
    `useEffect` with `[]`) call `registerSw({ onUpdate: (reload) =>
    toast("Update available", { action: { label: "Reload", onClick: reload },
@@ -68,5 +70,5 @@ steps in order; do not skip a step because "the app doesn't need it".
     nothing. `grep -rn "em dash"`: do not introduce the character "—" in
     user-facing strings; use a comma, colon or period.
 16. Do NOT run `git add`/`git commit`; do NOT edit files outside
-    `apps/<name>/`; if a change to `packages/shared` is needed, describe it in
+    `apps/<name>/`; if a change to LA-Shared is needed, describe it in
     the final report instead of making it.

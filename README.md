@@ -1,31 +1,61 @@
-# @shared
+# LA-Shared (`@lulushu12/la-shared`)
 
-Source-only shared code for every app under `apps/`. No build step, no npm
-workspace, no package.json of its own. Each app points a Vite alias at this
-folder and bundles the modules it imports with its own React and Capacitor.
+Source-only shared code for the Life Architecture apps (Breathe, Chess,
+Focus, Games, Life Architecture, Ortho, Whist). No build step: the package
+ships `src/` and `vite/` as source, and each app's Vite compiles the modules
+it imports with its own React and Capacitor. It is not published to npm
+(`"private": true`); apps install it straight from this GitHub repository by
+tag. Inside an app it is still imported as `@shared/...` through a Vite alias.
+
+This code lived in `packages/shared` of the `life-architecture` monorepo
+until it was split out; its history came with it.
+
+## Installing it in an app
+
+```sh
+npm install github:Lulushu12/LA-Shared#v1.0.0
+```
+
+which leaves this in the app's `package.json`:
+
+```json
+"dependencies": {
+  "@lulushu12/la-shared": "github:Lulushu12/LA-Shared#v1.0.0"
+}
+```
+
+Always pin a tag (`#vX.Y.Z`), never a branch, so a build is reproducible
+and an app only picks up a change when someone bumps it. Peer dependencies
+are `react`/`react-dom` 18 and `@capacitor/core`/`@capacitor/app` 6, which
+every app already has.
 
 ## Wiring an app
 
-`apps/<name>/vite.config.js`:
+`vite.config.js`:
 
 ```js
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
-import { sharedSw } from '../../packages/shared/vite/swPlugin.js'
+import { sharedSw } from '@lulushu12/la-shared/vite/swPlugin.js'
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), sharedSw({ name: '<name>' })],
   base: mode === 'android' ? './' : '/life-architecture/<name>/',
   resolve: {
-    alias: { '@shared': path.resolve(__dirname, '../../packages/shared/src') },
-    // Modules under packages/ have no node_modules of their own; force every
-    // bare import they make to resolve from this app's node_modules.
+    alias: { '@shared': path.resolve(__dirname, 'node_modules/@lulushu12/la-shared/src') },
+    // One copy of React and Capacitor for the app and the shared modules.
     dedupe: ['react', 'react-dom', '@capacitor/core', '@capacitor/app', '@capacitor/local-notifications'],
   },
-  server: { fs: { allow: [path.resolve(__dirname, '../..')] } },
+  // The shared modules are app source that happens to live in node_modules:
+  // serve them as-is in dev instead of pre-bundling them, so each module is
+  // loaded once and `import.meta.env` is the app's.
+  optimizeDeps: { exclude: ['@shared', '@lulushu12/la-shared'] },
 }))
 ```
+
+A Vitest config that imports `@shared/...` needs the same `alias` and
+`dedupe`.
 
 `src/styles.css` starts with:
 
@@ -41,6 +71,28 @@ inline registration.
 
 Every app depends on `@capacitor/app` (hardware back). Apps that schedule
 notifications also depend on `@capacitor/local-notifications`.
+
+## Cutting a new version
+
+1. Make the change here, on `main`.
+2. Bump `version` in `package.json` (semver: patch for fixes, minor for new
+   exports, major when an existing API changes).
+3. Commit, then tag and push both:
+   ```sh
+   git tag vX.Y.Z
+   git push origin main vX.Y.Z
+   ```
+4. In each app that should get it, bump the dependency, build, and commit
+   `package.json` with the updated `package-lock.json`:
+   ```sh
+   npm install github:Lulushu12/LA-Shared#vX.Y.Z
+   npm run build
+   ```
+
+Never move or delete a pushed tag: lockfiles pin the commit it pointed to.
+
+To try an unreleased change in an app first, `npm install /path/to/LA-Shared`
+(a symlink) and go back to the tag before committing.
 
 ## Modules (all under `src/`)
 
